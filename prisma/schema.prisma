@@ -8,6 +8,56 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+model Ward {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  issues    Issue[]
+  users     User[]
+}
+
+model User {
+  id           String           @id @default(cuid())
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(USER)
+  wardId       String?
+  createdAt    DateTime         @default(now())
+  issues       Issue[]
+  statusLogs   IssueStatusLog[]
+  ward         Ward?            @relation(fields: [wardId], references: [id])
+}
+
+model Issue {
+  id          String           @id @default(cuid())
+  title       String
+  description String
+  landmark    String
+  label       IssueLabel
+  score       Int
+  status      IssueStatus      @default(OPEN)
+  blockReason String?
+  wardId      String
+  userId      String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  user        User             @relation(fields: [userId], references: [id])
+  ward        Ward             @relation(fields: [wardId], references: [id])
+  statusLogs  IssueStatusLog[]
+}
+
+model IssueStatusLog {
+  id          String      @id @default(cuid())
+  issueId     String
+  status      IssueStatus
+  blockReason String?
+  changedById String
+  changedAt   DateTime    @default(now())
+  changedBy   User        @relation(fields: [changedById], references: [id])
+  issue       Issue       @relation(fields: [issueId], references: [id], onDelete: Cascade)
+}
+
 enum Role {
   ADMIN
   USER
@@ -25,54 +75,4 @@ enum IssueStatus {
   INPROGRESS
   COMPLETED
   BLOCKED
-}
-
-model Ward {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  users     User[]
-  issues    Issue[]
-}
-
-model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(USER)
-  wardId       String?
-  ward         Ward?    @relation(fields: [wardId], references: [id])
-  createdAt    DateTime @default(now())
-  issues       Issue[]
-  statusLogs   IssueStatusLog[]
-}
-
-model Issue {
-  id          String      @id @default(cuid())
-  title       String
-  description String
-  landmark    String
-  label       IssueLabel
-  score       Int
-  status      IssueStatus @default(OPEN)
-  blockReason String?
-  wardId      String
-  ward        Ward        @relation(fields: [wardId], references: [id])
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  statusLogs  IssueStatusLog[]
-}
-
-model IssueStatusLog {
-  id          String      @id @default(cuid())
-  issueId     String
-  issue       Issue       @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  status      IssueStatus
-  blockReason String?
-  changedById String
-  changedBy   User        @relation(fields: [changedById], references: [id])
-  changedAt   DateTime    @default(now())
 }

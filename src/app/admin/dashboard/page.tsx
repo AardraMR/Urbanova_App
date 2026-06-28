@@ -1,3 +1,4 @@
+import { detectSpike } from "@/lib/analytics";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -53,6 +54,15 @@ export default async function AdminDashboard() {
   // Trend data
   const trendLabels = getLast6Months();
   const trendData = countIssuesByMonth(allIssues);
+  // 🚨 Spike Detection
+const currentMonth = trendData[trendData.length - 1] || 0;
+
+const average =
+  trendData.length > 0
+    ? trendData.reduce((a, b) => a + b, 0) / trendData.length
+    : 0;
+
+const spikeAlert = detectSpike(currentMonth, average);
 
   // Most critical ward
   const criticalWard = wardPriority.reduce(
@@ -152,6 +162,7 @@ export default async function AdminDashboard() {
           </Link>
         </div>
       )}
+      
 
       {/* Charts */}
       {total === 0 ? (
